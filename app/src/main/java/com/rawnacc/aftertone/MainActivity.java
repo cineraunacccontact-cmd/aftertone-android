@@ -17,6 +17,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> files;
     private static final int PICK_AUDIO = 1001;
+    private static final String SPOTIFY_URL = "https://aftertone.local/spotify";
     private static final String APP_URL = "https://aftertone.local/index.html";
 
     @Override public void onCreate(Bundle state) {
@@ -39,6 +40,11 @@ public class MainActivity extends Activity {
                     new ByteArrayInputStream("Local app only".getBytes(StandardCharsets.UTF_8)));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame() && SPOTIFY_URL.equals(request.getUrl().toString())) {
+                    web.evaluateJavascript("window.aftertonePauseLocal && window.aftertonePauseLocal()", null);
+                    startActivity(new Intent(MainActivity.this, SpotifyActivity.class));
+                    return true;
+                }
                 return !APP_URL.equals(request.getUrl().toString());
             }
         });
