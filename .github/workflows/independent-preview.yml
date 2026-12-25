@@ -25,8 +25,18 @@ jobs:
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build preview
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Verify identity and signing, give APK a unique filename
+        shell: bash
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > apk-info.txt
+          grep -F "name='com.rawnacc.aftertone.independent'" apk-info.txt
+          grep -F "versionName='1.0-independent'" apk-info.txt
+          "$TOOLS/apksigner" verify --verbose "$APK"
+          cp "$APK" Aftertone-Independent-v1.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Aftertone-Independent-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Aftertone-Independent-v1.0
+          path: Aftertone-Independent-v1.0.apk
           retention-days: 14
