@@ -3,11 +3,11 @@ android {
     namespace 'com.rawnacc.aftertone'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.rawnacc.aftertone'
+        applicationId 'com.rawnacc.aftertone.independent'
         minSdk 26
         targetSdk 34
         versionCode 1
-        versionName '1.0'
+        versionName '1.0-independent'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
