@@ -1,7 +1,7 @@
-name: Build Aftertone Independent APK
+name: Build Aftertone Indie Installation Test
 on:
   push:
-    branches: ['feature/independent-music']
+    branches: ['feature/independent-install-test']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,12 +31,12 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$TOOLS/aapt" dump badging "$APK" > apk-info.txt
-          grep -F "name='com.rawnacc.aftertone.independent'" apk-info.txt
-          grep -F "versionName='1.0-independent'" apk-info.txt
+          grep -F "name='com.rawnacc.aftertoneindie.test'" apk-info.txt
+          grep -F "versionName='1.0-install-test'" apk-info.txt
           "$TOOLS/apksigner" verify --verbose "$APK"
-          cp "$APK" Aftertone-Independent-v1.0.apk
+          cp "$APK" Aftertone-Indie-Install-Test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Aftertone-Independent-v1.0
-          path: Aftertone-Independent-v1.0.apk
+          name: Aftertone-Indie-Install-Test
+          path: Aftertone-Indie-Install-Test.apk
           retention-days: 14
