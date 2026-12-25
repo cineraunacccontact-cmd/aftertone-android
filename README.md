@@ -1,16 +1,14 @@
-# Aftertone Independent — no Spotify dependency
+# Aftertone Indie Library — no Spotify dependency
 
-A separate Android preview package (`com.rawnacc.aftertone.independent`) so earlier Aftertone builds and their local libraries can remain installed. Original offline music import, search, playlists and themes remain available. No advertisements are injected by Aftertone.
+Separate Android preview package `com.rawnacc.aftertoneindie.library` (1.1-library). Earlier Aftertone apps remain installed; their local data is not transferred. Original offline music imports, search, playlists and themes remain available.
 
-## Online discovery
-- Search metadata from Openverse, filtered to music records marked CC0 or Public Domain Mark. No music is bundled in the app. No Spotify login, Web API, Premium patch or ad bypass is present.
-- Openverse is a discovery index, not a rights guarantee or streaming service. Before playback, review the recording's original source and verify that both the composition and the recording are public domain/CC0 and the provider permits playback. If uncertain, don't play it. Each track requires confirmation; no automatic audio download or bulk access occurs. HTTPS sources only; unsupported or unavailable streams show an error. Attribution (title, creator, source, and metadata rights mark) is visible before playback.
-- Save metadata into named online playlists; playback is manually selected and rights checked for each recording. Online audio plays in a native foreground media playback service with play/pause, seek, stop, notification controls and audio focus. Offline imports remain separate and are not uploaded; local browser playback may still have limitations while the phone is locked. Switching to a local track stops online playback.
-- A catalogue without ads from Aftertone is not Spotify's commercial music catalogue or a promise that third-party sources never contain ads. Openverse results and sources can change.
+## Online library
+- Seven manually selected catalogue entries: historical classical compositions with CC0 recording licenses on their Wikimedia Commons / Musopen source pages.
+- Browse the complete starter library immediately, or search offline metadata by composer, title, piano or classical. No reliance on Openverse availability. No audio is bundled and there is no commercial streaming catalogue.
+- Before playing, review the original source and confirm the recording and composition rights and source availability. The playback service only accepts the curated catalogue IDs. Music is streamed from the listed HTTPS source on request; no Spotify access or ad bypass.
+- Save catalogue entries in playlists; native foreground media playback provides play/pause, seek and stop. Imported files remain local. Network, codec and source availability can affect playback.
 
 ## Build and test
-1. Install JDK 17, Gradle 8.9, Android SDK 35 and Android Studio, or use the included GitHub Actions Android preview build.
-2. Run `gradle :app:assembleDebug`, install `app/build/outputs/apk/debug/app-debug.apk` on Android 8+.
-3. Use Aftertone Independent home > Discover online > Open music. Test a query, review the source, and play a verified recording. Confirm pause, seek, screen-off playback, stop, playlist persistence and offline file import on device.
-
-The app uses Android's native MediaPlayer for user-confirmed CC0/public-domain media; only metadata is retrieved during catalogue search. No third-party accounts, music or recordings are distributed with the source. Original code is MIT licensed.
+- JDK 17, Gradle 8.9, Android SDK 35. Run `gradle :app:assembleDebug` or use the GitHub Actions preview.
+- Install on Android 8+. Open Discover online, check the seven starter entries, search for Piano and Chopin, review a source and test playback. Test seek, pause, stop, screen lock, playlist persistence and local import on device.
+- This is a debug preview, not a released production app. No source audio is distributed with this repo. Original code is MIT licensed.

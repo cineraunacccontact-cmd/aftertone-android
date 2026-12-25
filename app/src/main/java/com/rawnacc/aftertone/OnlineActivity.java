@@ -18,28 +18,19 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class OnlineActivity extends Activity {
     private static final int BG=0xff141219,PANEL=0xff25212b,INK=0xfffaf7f1,DIM=0xffb5adbf,ACCENT=0xfff5a661;
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private LinearLayout root,results;
     private TextView nowTitle,nowArtist,nowStatus,nowTime,resultStatus;
     private EditText query;
     private SeekBar seek;
     private Button play,stop,search;
-    private boolean dragging,destroyed;
-    private int request;
+    private boolean dragging;
     private JSONObject playlists=new JSONObject();
     private String currentPlaylist;
     private final Runnable tick=new Runnable(){public void run(){drawPlayer();ui.postDelayed(this,500);}};
@@ -53,7 +44,7 @@ public class OnlineActivity extends Activity {
         Button back=button("‹  Offline library",false);back.setOnClickListener(v->finish());root.addView(back);
         root.addView(label("AFTERTONE INDEPENDENT",12,ACCENT,true));
         root.addView(label("Find your sound.",32,INK,true));
-        root.addView(label("Search recordings marked public domain or CC0. Verify the original source before streaming. No Spotify account needed.",14,DIM,false));
+        root.addView(label("Explore a starter library of CC0 recordings of historical classical music. Review the source before listening. No Spotify account needed.",14,DIM,false));
 
         LinearLayout playerPanel=panel();
         playerPanel.addView(label("NOW PLAYING",11,ACCENT,true));
@@ -72,53 +63,31 @@ public class OnlineActivity extends Activity {
         root.addView(playerPanel);
 
         root.addView(label("Discover music",22,INK,true));
-        query=new EditText(this);query.setSingleLine();query.setTextColor(INK);query.setHintTextColor(DIM);query.setHint("Search piano, jazz, classical…");
+        query=new EditText(this);query.setSingleLine();query.setTextColor(INK);query.setHintTextColor(DIM);query.setHint("Search piano, composer, title…");
         query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);query.setTextSize(15);query.setPadding(dp(14),dp(12),dp(14),dp(12));
         query.setBackground(round(PANEL,12));root.addView(query,new LinearLayout.LayoutParams(-1,dp(54)));
         LinearLayout actions=row();search=button("Search",true);Button savedBtn=button("My playlists",false);
         addWeighted(actions,search);addWeighted(actions,savedBtn);root.addView(actions);
         search.setOnClickListener(v->startSearch());savedBtn.setOnClickListener(v->choosePlaylist());
         query.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEARCH){startSearch();return true;}return false;});
-        LinearLayout suggestions=row();for(String term:new String[]{"Piano","Jazz","Classical"}){Button b=button(term,false);addWeighted(suggestions,b);b.setOnClickListener(v->{query.setText(term);startSearch();});}root.addView(suggestions);
-        resultStatus=label("Search the Openverse catalogue to start.",13,DIM,false);root.addView(resultStatus);
+        LinearLayout suggestions=row();for(String term:new String[]{"Piano","Chopin","Bach"}){Button b=button(term,false);addWeighted(suggestions,b);b.setOnClickListener(v->{query.setText(term);startSearch();});}root.addView(suggestions);
+        resultStatus=label("Starter library",13,DIM,false);root.addView(resultStatus);
         results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);root.addView(results);
-        root.addView(label("Metadata search: Openverse. The individual source determines rights and availability. No music is bundled or downloaded.",12,DIM,false));
+        root.addView(label("Sources: Wikimedia Commons / Musopen. Curated CC0 recordings only; no commercial catalogue. Internet is needed to play.",12,DIM,false));
         drawPlayer();
+        startSearch();
     }
     @Override protected void onStart(){super.onStart();ui.removeCallbacks(tick);ui.post(tick);}
     @Override protected void onStop(){ui.removeCallbacks(tick);super.onStop();}
-    @Override protected void onDestroy(){destroyed=true;++request;worker.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){ui.removeCallbacksAndMessages(null);super.onDestroy();}
     private void startSearch(){
         String q=query.getText().toString().trim();
-        if(q.isEmpty()){resultStatus.setText("Enter a track, composer or genre.");return;}
         if(q.length()>120){resultStatus.setText("Use a shorter search phrase.");return;}
-        currentPlaylist=null;int ticket=++request;results.removeAllViews();
-        resultStatus.setText("Searching public-domain and CC0 metadata…");search.setEnabled(false);
+        currentPlaylist=null;results.removeAllViews();
         try{((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);}catch(Exception ignored){}
-        worker.execute(()->{
-            List<OpenTrack> list=new ArrayList<>();String error=null;HttpURLConnection c=null;
-            try{
-                URL endpoint=new URL("https://api.openverse.org/v1/audio/?q="+Uri.encode(q)+"&license=cc0,pdm&category=music&mature=false&filter_dead=true&page_size=20");
-                c=(HttpURLConnection)endpoint.openConnection();c.setConnectTimeout(12000);c.setReadTimeout(15000);
-                c.setInstanceFollowRedirects(false);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","AftertoneIndependent/1.0");
-                int code=c.getResponseCode();
-                if(code==429)error="The search service is busy. Wait a minute and try again.";
-                else if(code!=200)error="The catalogue returned HTTP "+code+". Try again later.";
-                else{
-                    ByteArrayOutputStream out=new ByteArrayOutputStream();
-                    try(InputStream in=c.getInputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>1800000)throw new Exception("Response too large");out.write(b,0,n);}}
-                    JSONObject j=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
-                    JSONArray arr=j.optJSONArray("results");
-                    if(arr!=null)for(int i=0;i<arr.length()&&i<20;i++){OpenTrack t=OpenTrack.parse(arr.optJSONObject(i));if(t!=null)list.add(t);}
-                }
-            }catch(Exception e){error="Could not reach the catalogue. Check your internet and retry.";}finally{if(c!=null)c.disconnect();}
-            String message=error;
-            ui.post(()->{if(destroyed||ticket!=request)return;search.setEnabled(true);results.removeAllViews();
-                if(message!=null){resultStatus.setText(message);return;}
-                resultStatus.setText(list.isEmpty()?"No eligible public-domain/CC0 recordings found. Try another query.":list.size()+" eligible metadata results · review source before playing");
-                for(OpenTrack t:list)renderTrack(t,null);
-            });
-        });
+        List<OpenTrack> list=CuratedLibrary.search(q);
+        resultStatus.setText(list.isEmpty()?"No matching recording in the starter library. Clear the search to see all tracks.":list.size()+" curated CC0 recordings · review source to play");
+        for(OpenTrack t:list)renderTrack(t,null);
     }
     private void renderTrack(OpenTrack t,String playlist){
         LinearLayout box=panel();
@@ -132,7 +101,7 @@ public class OnlineActivity extends Activity {
     }
     private void review(OpenTrack t){
         final boolean[] reviewed={false};
-        String details=t.creator+"\nSource: "+t.source+"\nCatalogue mark: "+t.licenseLabel()+"\n\nOpen the original source. Confirm that both the recording and the underlying music are public domain or CC0, and that direct streaming is permitted. If the rights are uncertain, cancel. Openverse metadata is not a rights guarantee.";
+        String details=t.creator+"\nSource: "+t.source+"\nCatalogue mark: "+t.licenseLabel()+"\n\nOpen the original source. Confirm that both the recording and the underlying music are public domain or CC0, and that direct streaming is permitted. If the rights are uncertain, cancel. The source page contains the recording license.";
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(t.title).setMessage(details)
             .setNegativeButton("Cancel",null).setNeutralButton("Open source",null).setPositiveButton("Verified · Play",null).create();
         dialog.setOnShowListener(v->{
@@ -193,10 +162,10 @@ public class OnlineActivity extends Activity {
         arr.put(t.raw);persist();Toast.makeText(this,"Saved to "+name,Toast.LENGTH_SHORT).show();
     }
     private void showPlaylist(String name){
-        currentPlaylist=name;++request;search.setEnabled(true);results.removeAllViews();JSONArray arr=playlists.optJSONArray(name);
+        currentPlaylist=name;search.setEnabled(true);results.removeAllViews();JSONArray arr=playlists.optJSONArray(name);
         resultStatus.setText(name+" · "+(arr==null?0:arr.length())+" saved recordings");
         if(arr==null||arr.length()==0){results.addView(label("Search and save recordings to build your playlist.",14,DIM,false));return;}
-        for(int i=0;i<arr.length();i++){OpenTrack t=OpenTrack.parse(arr.optJSONObject(i));if(t!=null)renderTrack(t,name);}
+        for(int i=0;i<arr.length();i++){JSONObject record=arr.optJSONObject(i);OpenTrack t=record==null?null:CuratedLibrary.approved(record.optString("id"));if(t!=null)renderTrack(t,name);}
     }
     private void removeFromPlaylist(String name,OpenTrack t){
         JSONArray arr=playlists.optJSONArray(name);if(arr==null)return;

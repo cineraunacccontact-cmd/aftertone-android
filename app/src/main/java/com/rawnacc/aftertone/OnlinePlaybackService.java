@@ -49,7 +49,7 @@ public class OnlinePlaybackService extends Service {
         String action=intent==null?null:intent.getAction();
         if(START.equals(action)){
             OpenTrack t=null;
-            try{if(intent.getBooleanExtra("rightsVerified",false))t=OpenTrack.parse(new JSONObject(intent.getStringExtra("track")));}catch(Exception ignored){}
+            try{if(intent.getBooleanExtra("rightsVerified",false))t=CuratedLibrary.approved(new JSONObject(intent.getStringExtra("track")).optString("id"));}catch(Exception ignored){}
             if(t==null){finishPlayback("Track needs public-domain rights verification.");return START_NOT_STICKY;}
             start(t);
         }else if(TOGGLE.equals(action)){if(isPlaying())pause();else resume();}
@@ -75,7 +75,9 @@ public class OnlinePlaybackService extends Service {
             }return false;});
             // This is a user-confirmed CC0/public-domain recording from its published HTTPS source.
             // Never downloads, extracts, proxies or accesses Spotify.
-            p.setDataSource(t.url);p.prepareAsync();
+            java.util.HashMap<String,String> headers=new java.util.HashMap<>();
+            headers.put("User-Agent","AftertoneIndependent/1.1 (Android; CC0 music player; https://github.com/cineraunacccontact-cmd/aftertone-android)");
+            p.setDataSource(this,android.net.Uri.parse(t.url),headers);p.prepareAsync();
         }catch(Exception e){finishPlayback("The source could not be opened.");}
     }
     private void resume(){
