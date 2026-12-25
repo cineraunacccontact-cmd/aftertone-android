@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.ValueCallback;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -17,7 +18,14 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> files;
     private static final int PICK_AUDIO = 1001;
+    private static final String DISCOVER_URL = "https://aftertone.local/discover";
     private static final String APP_URL = "https://aftertone.local/index.html";
+
+    public class LocalBridge {
+        @JavascriptInterface public void stopOnline() {
+            runOnUiThread(() -> stopService(new Intent(MainActivity.this, OnlinePlaybackService.class)));
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -28,6 +36,7 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(true);
+        web.addJavascriptInterface(new LocalBridge(), "AftertoneNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (APP_URL.equals(r.getUrl().toString())) {
@@ -39,6 +48,11 @@ public class MainActivity extends Activity {
                     new ByteArrayInputStream("Local app only".getBytes(StandardCharsets.UTF_8)));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame() && DISCOVER_URL.equals(request.getUrl().toString())) {
+                    web.evaluateJavascript("window.aftertonePauseLocal && window.aftertonePauseLocal()", null);
+                    startActivity(new Intent(MainActivity.this, OnlineActivity.class));
+                    return true;
+                }
                 return !APP_URL.equals(request.getUrl().toString());
             }
         });

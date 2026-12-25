@@ -1,19 +1,16 @@
-# Aftertone — Offline Android music player
+# Aftertone Independent — no Spotify dependency
 
-Original music management app with a customizable interface. Uses only audio files that the user selects and imports. No songs, Spotify streaming, subscriptions, or third-party accounts are bundled.
+A separate Android preview package (`com.rawnacc.aftertone.independent`) so earlier Aftertone builds and their local libraries can remain installed. Original offline music import, search, playlists and themes remain available. No advertisements are injected by Aftertone.
 
-## Android build
-1. Install Android Studio, Android SDK 35, and JDK 17 (or compatible Android Studio embedded JDK).
-2. Open the repository root in Android Studio. Use Gradle 8.9 with Android Gradle Plugin 8.7.3, selecting an installed Gradle distribution in Android Studio if prompted. The Gradle wrapper is not bundled.
-3. Sync the project. Run on a connected Android 8.0+ device, or choose Build > Build App Bundle(s) / APK(s) > Build APK(s).
-4. Install the generated debug APK from app/build/outputs/apk/debug/app-debug.apk.
+## Online discovery
+- Search metadata from Openverse, filtered to music records marked CC0 or Public Domain Mark. No music is bundled in the app. No Spotify login, Web API, Premium patch or ad bypass is present.
+- Openverse is a discovery index, not a rights guarantee or streaming service. Before playback, review the recording's original source and verify that both the composition and the recording are public domain/CC0 and the provider permits playback. If uncertain, don't play it. Each track requires confirmation; no automatic audio download or bulk access occurs. HTTPS sources only; unsupported or unavailable streams show an error. Attribution (title, creator, source, and metadata rights mark) is visible before playback.
+- Save metadata into named online playlists; playback is manually selected and rights checked for each recording. Online audio plays in a native foreground media playback service with play/pause, seek, stop, notification controls and audio focus. Offline imports remain separate and are not uploaded; local browser playback may still have limitations while the phone is locked. Switching to a local track stops online playback.
+- A catalogue without ads from Aftertone is not Spotify's commercial music catalogue or a promise that third-party sources never contain ads. Openverse results and sources can change.
 
-## Browser preview
-Open app/src/main/assets/index.html in a modern Chromium browser. Click Import tracks and choose local audio. Imported copies are stored in IndexedDB if available; favorites, playlists and theme are saved locally. For the most reliable browser storage, serve the file through a local HTTP web server, e.g. python -m http.server 8000 in the assets folder.
+## Build and test
+1. Install JDK 17, Gradle 8.9, Android SDK 35 and Android Studio, or use the included GitHub Actions Android preview build.
+2. Run `gradle :app:assembleDebug`, install `app/build/outputs/apk/debug/app-debug.apk` on Android 8+.
+3. Use Aftertone Independent home > Discover online > Open music. Test a query, review the source, and play a verified recording. Confirm pause, seek, screen-off playback, stop, playlist persistence and offline file import on device.
 
-Features: local audio import, library search, favorites, metadata editing, playlists, recent tracks, queue, seek, next/previous, shuffle and queue repeat, six accents and dark/light mode. Device-specific supported audio codecs apply. The app does not request media-wide storage access or internet permission. Background playback across screen lock is not guaranteed (no Android foreground media service). Native APK compilation and on-device testing were not available in the build workspace; browser preview passed static syntax and structure checks but could not be run in this workspace.
-
-Imported copies are removed from app storage when a track is deleted; the original device files are not deleted. Uninstalling the app clears its local collection.
-
-## License
-MIT for the original project code. No audio content is provided under this license.
+The app uses Android's native MediaPlayer for user-confirmed CC0/public-domain media; only metadata is retrieved during catalogue search. No third-party accounts, music or recordings are distributed with the source. Original code is MIT licensed.
